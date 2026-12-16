@@ -4,6 +4,9 @@ ENV CKAN___CKANEXT__SPATIAL__COMMON_MAP__TYPE="USGS.USImagery"
 ENV CKAN___CKANEXT__SPATIAL__SEARCH_BACKEND="solr-bbox"
 # Bake plugins into the ini: config-tool loads the app and would hit the default datastore plugin first.
 USER root
+# The base image's Python minor version has changed before (3.10 -> 3.11). Keep the python3.10 paths used below valid.
+RUN PYLIB="$(dirname "$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')")" \
+ && { [ -e /usr/local/lib/python3.10 ] || ln -s "$PYLIB" /usr/local/lib/python3.10; }
 RUN sed -i "s/^ckan.plugins = .*/ckan.plugins = image_view text_view webpage_view excelforms tabledesigner datatables_view datastore xloader pdf_view geo_view geojson_view shp_view wmts_view pages spatial_metadata spatial_query multiuploader showcase resource_indexer plain_resource_indexer pdf_resource_indexer activity scheming_datasets charts_view charts_builder_view edgi_theme envvars/" /srv/app/ckan.ini
 RUN sed -i "s/^ckan.views.default_views = .*/ckan.views.default_views = datatables_view image_view pdf_view geojson_view geo_view shp_view wmts_view/" /srv/app/ckan.ini
 RUN pip install --no-cache-dir ckanext-xloader==2.8.0 \
