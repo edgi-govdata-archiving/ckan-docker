@@ -1,10 +1,10 @@
 FROM ckan/ckan-base:2.11
-ENV CKAN__PLUGINS="image_view text_view excelforms tabledesigner datatables_view datastore xloader pdf_view geo_view geojson_view shp_view wmts_view pages spatial_metadata spatial_query multiuploader showcase resource_indexer plain_resource_indexer pdf_resource_indexer activity edgi_theme envvars"
+ENV CKAN__PLUGINS="image_view text_view excelforms tabledesigner datatables_view datastore xloader pdf_view geo_view geojson_view shp_view wmts_view pages spatial_metadata spatial_query multiuploader showcase resource_indexer plain_resource_indexer pdf_resource_indexer activity scheming_datasets charts_view charts_builder_view edgi_theme envvars"
 ENV CKAN___CKANEXT__SPATIAL__COMMON_MAP__TYPE="USGS.USImagery"
 ENV CKAN___CKANEXT__SPATIAL__SEARCH_BACKEND="solr-bbox"
 # Bake plugins into the ini: config-tool loads the app and would hit the default datastore plugin first.
 USER root
-RUN sed -i "s/^ckan.plugins = .*/ckan.plugins = image_view text_view excelforms tabledesigner datatables_view datastore xloader pdf_view geo_view geojson_view shp_view wmts_view pages spatial_metadata spatial_query multiuploader showcase resource_indexer plain_resource_indexer pdf_resource_indexer activity edgi_theme envvars/" /srv/app/ckan.ini
+RUN sed -i "s/^ckan.plugins = .*/ckan.plugins = image_view text_view excelforms tabledesigner datatables_view datastore xloader pdf_view geo_view geojson_view shp_view wmts_view pages spatial_metadata spatial_query multiuploader showcase resource_indexer plain_resource_indexer pdf_resource_indexer activity scheming_datasets charts_view charts_builder_view edgi_theme envvars/" /srv/app/ckan.ini
 RUN sed -i "s/^ckan.views.default_views = .*/ckan.views.default_views = datatables_view image_view pdf_view geojson_view geo_view shp_view wmts_view/" /srv/app/ckan.ini
 RUN pip install --no-cache-dir ckanext-xloader==2.8.0 \
  && ln -s /usr/local/lib/python3.10/site-packages/ckanext/xloader /srv/app/src/ckan/ckanext/xloader
@@ -51,6 +51,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
 # indexable_formats has no default, so nothing is indexed until it is set.
 ENV CKAN___CKANEXT__RESOURCE_INDEXER__INDEXABLE_FORMATS="txt pdf"
 ENV CKAN___CKANEXT__RESOURCE_INDEXER__PLAIN__INDEXABLE_FORMATS="txt"
+# Charts: builds on pandas/plotly and needs ckanext-scheming installed (its field presets render the chart forms).
+RUN pip install --no-cache-dir https://github.com/DataShades/ckanext-charts/archive/1b676d9b49aed36f9d0db8d0f3dd7e7e0da6e0f6.tar.gz \
+ && ln -s /usr/local/lib/python3.10/site-packages/ckanext/charts /srv/app/src/ckan/ckanext/charts \
+ && ln -s /usr/local/lib/python3.10/site-packages/ckanext/scheming /srv/app/src/ckan/ckanext/scheming
 COPY --chown=ckan:ckan-sys datastore_setup.py /srv/app/datastore_setup.py
 COPY --chown=ckan:ckan-sys solr_spatial_setup.py /srv/app/solr_spatial_setup.py
 COPY --chown=ckan:ckan-sys --chmod=755 start_inner.sh /srv/app/start_inner.sh
